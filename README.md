@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # NGO OS
 
 Operations and verified impact for NGOs: **Serve → Prove → Fund → Partner.**
@@ -69,3 +70,6 @@ curl -X POST localhost:4000/v1/cases \
 - Every tenant table has `org_id` and RLS. Every new endpoint gets a cross-tenant test.
 - Case, audit and outbox writes commit in one transaction.
 - Network/community code never reads `core.*` tables, only the Impact aggregates.
+=======
+# ngo-os
+>>>>>>> ngo-os/main
