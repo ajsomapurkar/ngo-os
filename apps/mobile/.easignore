@@ -1,0 +1,10 @@
+# Files EAS Build must not upload. Secrets never belong in the mobile app.
+node_modules/
+.expo/
+dist/
+android/
+ios/
+.env
+.env.*
+*.log
+coverage/

@@ -1,0 +1,128 @@
+openapi: 3.1.0
+info:
+  title: NGO OS API
+  version: 0.1.0
+  description: >
+    Versioned contract shared by the web portal and the field app. Every /v1 call needs
+    a Bearer token from the identity provider and an X-Org-Id workspace header; the server
+    verifies membership itself. Writes that a retry or offline sync could repeat require
+    an Idempotency-Key.
+servers:
+  - url: http://localhost:4000
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    OrgId:
+      name: X-Org-Id
+      in: header
+      required: true
+      schema: { type: string, format: uuid }
+  schemas:
+    Case:
+      type: object
+      required: [id, beneficiary_id, category, status, owner_user_id, version, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        beneficiary_id: { type: string, format: uuid }
+        category: { type: string }
+        status: { type: string, enum: [open, in_progress, closed] }
+        owner_user_id: { type: string, format: uuid }
+        version: { type: integer }
+        created_at: { type: string, format: date-time }
+paths:
+  /health:
+    get:
+      summary: Liveness check
+      responses:
+        "200": { description: OK }
+  /v1/me:
+    get:
+      summary: Workspaces the signed-in user can open (no X-Org-Id needed)
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: User id and workspaces
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  userId: { type: string, format: uuid }
+                  workspaces:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        org_id: { type: string, format: uuid }
+                        org_name: { type: string }
+                        role: { type: string, enum: [field_worker, supervisor, program_manager, org_admin] }
+        "401": { description: Missing or invalid token }
+  /v1/me/activate:
+    post:
+      summary: Accept pending invites matching the token's verified phone or email; call after each sign-in
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Number of invites accepted, plus workspaces
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  userId: { type: string, format: uuid }
+                  acceptedInvites: { type: integer }
+                  workspaces: { type: array, items: { type: object } }
+        "401": { description: Missing or invalid token }
+  /v1/cases:
+    get:
+      summary: List cases (field workers see their own; supervisors and above see all)
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - name: status
+          in: query
+          schema: { type: string, enum: [open, in_progress, closed] }
+      responses:
+        "200":
+          description: Up to 100 most recent cases
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cases: { type: array, items: { $ref: "#/components/schemas/Case" } }
+        "401": { description: Missing or invalid token }
+        "403": { description: Not a member of this workspace }
+    post:
+      summary: Create a case exactly once per Idempotency-Key
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 8, maxLength: 100 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [beneficiaryId, category]
+              properties:
+                beneficiaryId: { type: string, format: uuid }
+                category: { type: string, maxLength: 100 }
+      responses:
+        "201":
+          description: Created, or the original result replayed for a retried key
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  case: { $ref: "#/components/schemas/Case" }
+                  replayed: { type: boolean }
+        "400": { description: Invalid body or missing Idempotency-Key }
+        "404": { description: Beneficiary not found in this workspace }
+        "409": { description: Idempotency-Key reused with a different body }

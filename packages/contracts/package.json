@@ -1,0 +1,7 @@
+{
+  "name": "@ngo-os/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OpenAPI contract. Generate typed clients with: npx openapi-typescript openapi.yaml -o generated/api.d.ts",
+  "files": ["openapi.yaml"]
+}

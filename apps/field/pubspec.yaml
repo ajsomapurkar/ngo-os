@@ -1,0 +1,21 @@
+name: ngo_os_field
+description: NGO OS field app — offline-first casework for field staff.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+# Added in Sprint 7 (offline sync): sqlcipher_flutter_libs, drift, flutter_secure_storage.
+
+flutter:
+  uses-material-design: true
